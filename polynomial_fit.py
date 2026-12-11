@@ -2,7 +2,7 @@ import numpy as np
 import matplotlib.pyplot as plt
 
 # Robot variables
-robot_var = 4
+robot_var = 0
 files = ["angle_data.csv", "angular_velocity_data.csv", "integral_data.csv", "horizontal_velocity_data.csv", "position_data.csv"]
 y_labels = ["Tilt angle (degrees)", "Angular velocity (°/s)", "Accumulated integral", "Horizontal velocity (m/s)", "Position (m)"]
 coefficient_files = ["coef_angle.npz", "coef_angular_velocity.npz", "coef_integral.npz", "coef_horizontal_velocity.npz", "coef_position.npz"]
