@@ -1,14 +1,15 @@
 import numpy as np
 import matplotlib.pyplot as plt
+from paths import output_path
 
 # Robot variables
-robot_var = 0
+robot_var = 4
 files = ["angle_data.csv", "angular_velocity_data.csv", "integral_data.csv", "horizontal_velocity_data.csv", "position_data.csv"]
 y_labels = ["Tilt angle (degrees)", "Angular velocity (°/s)", "Accumulated integral", "Horizontal velocity (m/s)", "Position (m)"]
 coefficient_files = ["coef_angle.npz", "coef_angular_velocity.npz", "coef_integral.npz", "coef_horizontal_velocity.npz", "coef_position.npz"]
 
 # Read the simulation data
-data = np.loadtxt(files[robot_var], delimiter=",", skiprows=1)
+data = np.loadtxt(output_path(files[robot_var]), delimiter=",", skiprows=1)
 
 t, theta = data[:, 0], data[:, 1]
 
@@ -39,7 +40,7 @@ plt.plot(
     linewidth=3.5
 )
 
-for i, degree in enumerate([2, 5, 7, 16]):
+for i, degree in enumerate([2, 3, 4, 5]):
 
     # Vandermonde matrix
     A = np.vander(t, degree + 1, increasing=True)
@@ -104,7 +105,7 @@ for i, degree in enumerate([2, 5, 7, 16]):
         print(f"a{j} = {coef:.10f}")
 
     # Save the coefficients
-    np.savez(coefficient_files[robot_var], **{
+    np.savez(output_path(coefficient_files[robot_var]), **{
         f"degree_{d}": coef
         for d, coef in coefficients_by_degree.items()
     })

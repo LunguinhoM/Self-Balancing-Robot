@@ -1,5 +1,6 @@
 import numpy as np
 from robot_animation import animate_robot
+from paths import output_path
 
 ## Simulation settings
 dt = 0.04
@@ -9,10 +10,10 @@ t = np.arange(N) * dt
 
 
 # Load the coefficients
-degree = 5
+degree = 2
 degree_str = "degree_" + str(degree)
-angle_coef_data = np.load("coef_angle.npz")
-position_coef_data = np.load("coef_position.npz")
+angle_coef_data = np.load(output_path("coef_angle.npz"))
+position_coef_data = np.load(output_path("coef_position.npz"))
 angle_coef = angle_coef_data[degree_str]
 position_coef = position_coef_data[degree_str]
 

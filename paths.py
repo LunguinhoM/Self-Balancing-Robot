@@ -1,7 +1,7 @@
 from pathlib import Path
 
 # Folder where every file result is saved
-OUTPUT_DIR = Path(__file__).resolve().parent / "results"
+OUTPUT_DIR = Path(__file__).resolve().parent / "output"
 
 
 def output_path(filename):
