@@ -1,8 +1,9 @@
 
 import numpy as np
 import matplotlib.pyplot as plt
-from matplotlib.animation import FuncAnimation      # Animations
-from matplotlib.patches import Circle, Polygon      # Circles and polygons
+from matplotlib.animation import FuncAnimation
+from matplotlib.patches import Circle, Polygon
+from paths import output_path
 
 # Robot dimensions (m)
 WHEEL_RADIUS = 0.09
@@ -12,16 +13,6 @@ BODY_WIDTH = 0.21
 
 
 def animate_robot(t, theta, x, title, output_file, interval=20):
-    """
-    Draws, saves and shows the self-balancing robot animation.
-
-    t:           time array (s), evenly spaced
-    theta:       tilt of the body at each instant (rad)
-    x:           horizontal position at each instant (m)
-    output_file: name of the .mp4 file to save
-    interval:    delay between frames when displaying (ms)
-    """
-
     dt = t[1] - t[0]
     n_frames = len(t)
 
@@ -142,7 +133,7 @@ def animate_robot(t, theta, x, title, output_file, interval=20):
     )
 
     animation.save(
-        output_file,
+        output_path(output_file),
         writer="ffmpeg",
         fps=1/dt,
         dpi=150

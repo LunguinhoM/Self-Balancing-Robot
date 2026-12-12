@@ -19,8 +19,8 @@ t_plot = np.linspace(t.min(), t.max(), 1000)
 # Set up the main plot
 plt.figure(figsize=(10, 5))
 fig = plt.gcf()
-#fig.patch.set_facecolor("#F8F8F5")
-#plt.gca().set_facecolor("#F8F8F5")
+fig.patch.set_facecolor("#F8F8F5")
+plt.gca().set_facecolor("#F8F8F5")
 
 # Define the polynomial colors
 colors = ["#e2ad00", "#2a8a00", "#dd1600", "#0067dd"]
