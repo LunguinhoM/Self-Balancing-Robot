@@ -45,7 +45,7 @@ def animate_robot(fig, t, theta, x, position, size, title, interval=20):
     axle_radius = AXLE_RADIUS * ratio
     body_length = BODY_LENGTH * ratio
     body_width = BODY_WIDTH * ratio
-    outline_tickness = OUTLINE_TICKNESS * ratio
+    outline_tickness = OUTLINE_TICKNESS * ratio / 1.5
 
     # Ground
     ax.axhline(
@@ -99,7 +99,6 @@ def animate_robot(fig, t, theta, x, position, size, title, interval=20):
     )
 
     def update(i):
-
         angle = theta[i]
         pos = x[i]
 

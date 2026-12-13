@@ -1,5 +1,6 @@
 
 import numpy as np
+from paths import output_path
 
 ## PID control function
 def pid_control(theta, omega, integral, rp, pp):
@@ -54,3 +55,57 @@ def calculate_states(state, rp, pp, sp):
         state[k + 1] = s + sp.dt/6 * (k1 + (2 * k2) + (2 * k3) + k4)
 
     return state
+
+
+## Save the data for least squares fitting
+def save_variables(state, time):
+    theta = np.rad2deg(state[:, 0])
+    omega = np.rad2deg(state[:, 1])
+    integral = state[:, 2]
+    position = state[:, 3]
+    velocity = state[:, 4]
+
+    np.savetxt(
+        output_path("angle_data.csv"),
+        np.column_stack((time, theta)),
+        delimiter = ", ",
+        header = "Time (s), Tilt angle (deg)",
+        comments = "",
+        #fmt = "%.3f"
+    )
+
+    np.savetxt(
+        output_path("angular_velocity_data.csv"),
+        np.column_stack((time, omega)),
+        delimiter = ", ",
+        header = "Time (s), Angular velocity (m/s)",
+        comments = "",
+        #fmt = "%.3f"
+    )
+
+    np.savetxt(
+        output_path("integral_data.csv"),
+        np.column_stack((time, integral)),
+        delimiter = ", ",
+        header = "Time (s), Accumulated integral (m/s)",
+        comments = "",
+        #fmt = "%.3f"
+    )
+
+    np.savetxt(
+        output_path("position_data.csv"),
+        np.column_stack((time, position)),
+        delimiter = ", ",
+        header = "Time (s), Position (m)",
+        comments = "",
+        #fmt = "%.3f"
+    )
+
+    np.savetxt(
+        output_path("horizontal_velocity_data.csv"),
+        np.column_stack((time, velocity)),
+        delimiter = ", ",
+        header = "Time (s), Horizontal velocity (m/s)",
+        comments = "",
+        #fmt = "%.3f"
+    )
