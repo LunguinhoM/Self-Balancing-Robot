@@ -1,5 +1,6 @@
 from dataclasses import dataclass
 import numpy as np
+import matplotlib.pyplot as plt
 import simulation
 from paths import output_path
 from robot_animation import animate_robot
@@ -58,8 +59,14 @@ state[0] = [
 ]
 
 
+# Window size
+fig = plt.figure(figsize=(9, 5), facecolor="#FFFFFF")
+manager = plt.get_current_fig_manager()
+manager.window.state("zoomed")
+
+
 # Run simulation
-state = simulation.calculate_states(state=state, rp=robot, pp=pid, sp=sim)
+state = simulation.calculate_states(state, robot, pid, sim)
 
 
 ## Save the data for least squares fitting
@@ -116,4 +123,15 @@ np.savetxt(
 
 
 # Robot animation
-animate_robot(sim.t, state[:, 0], state[:, 3], "Self-Balancing Robot", "animation_original.mp4", 20)
+original_animation = animate_robot(
+    fig,
+    sim.t,
+    state[:, 0],
+    state[:, 3],
+    position=(1.9, 0.55),
+    size=(5, 3.5),
+    title="Self-Balancing Robot",
+    interval=20
+)
+
+plt.show()

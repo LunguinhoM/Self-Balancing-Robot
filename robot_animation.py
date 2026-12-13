@@ -6,45 +6,68 @@ from matplotlib.patches import Circle, Polygon
 from paths import output_path
 
 # Robot dimensions (m)
-WHEEL_RADIUS = 0.09
-AXLE_RADIUS = 0.02
-BODY_LENGTH = 0.85
-BODY_WIDTH = 0.21
+WHEEL_RADIUS = 0.05
+AXLE_RADIUS = 0.01
+BODY_LENGTH = 0.5
+BODY_WIDTH = 0.13
+OUTLINE_TICKNESS = 2.5
+
+VIEW_WIDTH = 2.2
+GROUND_MARGIN = 0.15
 
 
-def animate_robot(t, theta, x, title, output_file, interval=20):
+def animate_robot(fig, t, theta, x, position, size, title, interval=20):
     dt = t[1] - t[0]
     n_frames = len(t)
 
-    fig, ax = plt.subplots(figsize=(9, 5))
-    fig.patch.set_facecolor("#F8F8F5")
+    fig_width, fig_height = fig.get_size_inches()
+    ax = fig.add_axes([
+        position[0] / fig_width,
+        position[1] / fig_height,
+        size[0] / fig_width,
+        size[1] / fig_height
+    ])
 
-    ax.set_ylim(-0.15, 1.4)
-    ax.set_xlim(-1.1, 1.1)
+    view_height = VIEW_WIDTH * size[1] / size[0]
+
+    ax.set_ylim(-GROUND_MARGIN, -GROUND_MARGIN + view_height)
+    ax.set_xlim(-VIEW_WIDTH / 2, VIEW_WIDTH / 2)
     ax.set_aspect("equal")
     ax.set_title(title)
     ax.set_xlabel("Horizontal position (m)")
     ax.yaxis.set_visible(False)
+    ax.set_facecolor("#F0F0F0")
+
+    # Ratio for robot dimensions
+    ratio = min(VIEW_WIDTH, view_height)
+
+    wheel_radius = WHEEL_RADIUS * ratio
+    axle_radius = AXLE_RADIUS * ratio
+    body_length = BODY_LENGTH * ratio
+    body_width = BODY_WIDTH * ratio
+    outline_tickness = OUTLINE_TICKNESS * ratio
 
     # Ground
     ax.axhline(
         y=0,
-        color="red"
+        color="red",
+        linewidth=outline_tickness,
+        zorder=-1
     )
 
     # Wheel
     wheel = Circle(
-        (0, WHEEL_RADIUS),
-        WHEEL_RADIUS,
+        (0, wheel_radius),
+        wheel_radius,
         facecolor = "#757575",
         edgecolor = "black",
         fill=True,
-        linewidth=3
+        linewidth=outline_tickness
     )
 
     axle = Circle(
-        (0, WHEEL_RADIUS),
-        AXLE_RADIUS,
+        (0, wheel_radius),
+        axle_radius,
         color = "black"
     )
 
@@ -55,7 +78,7 @@ def animate_robot(t, theta, x, title, output_file, interval=20):
         edgecolor = "black",
         closed=True,
         fill=True,
-        linewidth=3
+        linewidth=outline_tickness
     )
 
     ax.add_patch(body)
@@ -67,7 +90,7 @@ def animate_robot(t, theta, x, title, output_file, interval=20):
         [],
         [],
         color = "#00e5ff",
-        linewidth=3
+        linewidth=outline_tickness
     )
 
     text = ax.text(
@@ -81,7 +104,8 @@ def animate_robot(t, theta, x, title, output_file, interval=20):
         pos = x[i]
 
         # Center of the wheel axle
-        p = np.array([pos, WHEEL_RADIUS])
+        axleY = wheel_radius #+ outline_tickness/72  # (translating outline tickness (in points) to inches)
+        p = np.array([pos, axleY])
 
         # Body direction
         direction = np.array([
@@ -95,27 +119,27 @@ def animate_robot(t, theta, x, title, output_file, interval=20):
         ])
 
         # Corners of the rectangle (robot body)
-        p1 = p - BODY_WIDTH/2 * perpendicular
-        p2 = p + BODY_WIDTH/2 * perpendicular
+        p1 = p - body_width/2 * perpendicular
+        p2 = p + body_width/2 * perpendicular
 
-        p3 = p2 + BODY_LENGTH * direction
-        p4 = p1 + BODY_LENGTH * direction
+        p3 = p2 + body_length * direction
+        p4 = p1 + body_length * direction
 
         body.set_xy([p1, p2, p3, p4])
 
         # Update wheel
-        wheel.center = (pos, WHEEL_RADIUS)
-        axle.center = (pos, WHEEL_RADIUS)
+        wheel.center = (pos, axleY)
+        axle.center = (pos, axleY)
 
-        wheel_angle = -pos / WHEEL_RADIUS
+        wheel_angle = -pos / wheel_radius
 
         spoke_line.set_data(
-            [pos, pos + WHEEL_RADIUS*0.85*np.cos(wheel_angle)],
-            [WHEEL_RADIUS, WHEEL_RADIUS + WHEEL_RADIUS*0.85*np.sin(wheel_angle)]
+            [pos, pos + wheel_radius*0.85*np.cos(wheel_angle)],
+            [axleY, axleY + wheel_radius*0.85*np.sin(wheel_angle)]
         )
 
         # Camera following the robot
-        ax.set_xlim(pos - 1.1, pos + 1.1)
+        ax.set_xlim(pos - VIEW_WIDTH / 2, pos + VIEW_WIDTH / 2)
 
         text.set_text(
             f"Time: {t[i]:.2f}s | "
@@ -124,7 +148,7 @@ def animate_robot(t, theta, x, title, output_file, interval=20):
 
         return body, wheel, axle, spoke_line, text
 
-    animation = FuncAnimation(
+    return FuncAnimation(
         fig,
         update,
         frames=range(0, n_frames, 1),
@@ -132,13 +156,12 @@ def animate_robot(t, theta, x, title, output_file, interval=20):
         repeat=False
     )
 
+
+def save_animation(animation, output_file, fps):
+
     animation.save(
         output_path(output_file),
         writer="ffmpeg",
-        fps=1/dt,
+        fps=fps,
         dpi=150
     )
-
-    plt.show()
-
-    return animation
