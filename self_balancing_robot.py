@@ -1,10 +1,10 @@
 from dataclasses import dataclass
 import numpy as np
 import matplotlib.pyplot as plt
-from matplotlib.widgets import TextBox, Button
+from matplotlib.widgets import TextBox, Button, CheckButtons
 import simulation
 from paths import output_path
-from robot_animation import animate_robot
+import robot_animation as anim
 
 # =====================
 # INITIAL CONDITIONS
@@ -70,23 +70,38 @@ def add_axes_inches(left, bottom, width, height):
 
 
 # Labels
-fig.text(1.2 / ww, (wh - 0.4) / wh, "Robot parameters", fontsize=12, weight="bold")
-status = fig.text(3.5 / ww, (wh - 0.4) / wh, "Teste", color="red")     # Status message
+fig.text(0.2 / ww, (wh - 0.4) / wh, "Simulation parameters", fontsize=12, weight="bold")
+status = fig.text(0.7 / ww, (wh - 4.4) / wh, "Teste", color="red")     # Status/error message
 
 # Text boxes
-box_tilt = TextBox(add_axes_inches(1.2, wh - 0.8, 1.0, 0.2), "Initial tilt (deg)  ", initial=str(robot.tilt))
-box_mass = TextBox(add_axes_inches(1.2, wh - 1.1, 1.0, 0.2), "Robot mass (kg)  ", initial=str(robot.m))
-box_height = TextBox(add_axes_inches(1.2, wh - 1.4, 1.0, 0.2), "Robot height (m)  ", initial=str(robot.l))
-box_maxAcc = TextBox(add_axes_inches(1.2, wh - 1.7, 1.0, 0.2), "Max acceleration (m/s²)  ", initial=str(robot.u_max))
+tb_width = 0.5
+tb_height = 0.2
+tb_x = 1.1
+box_tilt = TextBox(add_axes_inches(tb_x, wh - 0.8, tb_width, tb_height), "Initial tilt (deg)  ", initial=str(robot.tilt))
+box_mass = TextBox(add_axes_inches(tb_x, wh - 1.1, tb_width, tb_height), "Robot mass (kg)  ", initial=str(robot.m))
+box_height = TextBox(add_axes_inches(tb_x, wh - 1.4, tb_width, tb_height), "Robot height (m)  ", initial=str(robot.l))
+box_maxAcc = TextBox(add_axes_inches(tb_x, wh - 1.7, tb_width, tb_height), "Max acceleration (m/s²)  ", initial=str(robot.u_max))
+box_kp = TextBox(add_axes_inches(tb_x, wh - 2.1, tb_width, tb_height), "Proportional gain - PID  ", initial=str(pid.Kp))
+box_ki = TextBox(add_axes_inches(tb_x, wh - 2.4, tb_width, tb_height), "Integral gain - PID  ", initial=str(pid.Ki))
+box_kd = TextBox(add_axes_inches(tb_x, wh - 2.7, tb_width, tb_height), "Derivative gain - PID  ", initial=str(pid.Kd))
+box_duration = TextBox(add_axes_inches(tb_x, wh - 3.1, tb_width, tb_height), "Duration (s)  ", initial=str(sim.T))
+box_timeStep = TextBox(add_axes_inches(tb_x, wh - 3.4, tb_width, tb_height), "Time step (s)  ", initial=str(sim.dt))
 
 # Buttons
-btn_run = Button(add_axes_inches(4.0, wh - 1.0, 2.0, 0.4), "Run simulation")
+btn_run = Button(add_axes_inches(0.6, wh - 4.2, 1.0, 0.25), "Run simulation")
+
+# Check boxes
+ax_check_save = add_axes_inches(0.6, wh - 3.9, 0.5, 0.2)
+ax_check_save.set_frame_on(False)
+ax_check_save.set_facecolor("none")
+check_save = CheckButtons(ax_check_save, ["  Save animation"], [True], frame_props={"s":100}, check_props={"s":30})
 
 # ==============================
 # RUN SIMULATION
 # ==============================
 
 animations = []
+save_animation = False
 
 def run_simulation(event):
     # Set robot and PID parameters
@@ -95,6 +110,11 @@ def run_simulation(event):
         robot.m = float(box_mass.text)
         robot.l = float(box_height.text)
         robot.u_max = float(box_maxAcc.text)
+        pid.Kp = float(box_kp.text)
+        pid.Ki = float(box_ki.text)
+        pid.Kd = float(box_kd.text)
+        sim.T = float(box_duration.text)
+        sim.dt = float(box_timeStep.text)
     except ValueError:
         status.set_text("Invalid value")
         fig.canvas.draw_idle()
@@ -112,7 +132,7 @@ def run_simulation(event):
         0
     ]
 
-    # Calculate statesx'
+    # Calculate states
     state = simulation.calculate_states(state, robot, pid, sim)
 
     # Save variables
@@ -120,19 +140,27 @@ def run_simulation(event):
 
     # Configure animation
     animations.clear()
-    animations.append(animate_robot(
+    animations.append(anim.animate_robot(
         fig,
         sim.t,
         state[:, 0],
         state[:, 3],
-        position=(1.9, 0.55),
+        position=(5.0, wh - 3.0),
         size=(5, 3.5),
         title="Self-Balancing Robot",
-        interval=20
+        interval=5
     ))
+
+    # Save animation
+    if (save_animation):
+        anim.save_animation(animations[0], output_path("original_animation.mp4"), 1/sim.dt)
 
     fig.canvas.draw_idle()
 
 
+def check_save_onCheck():
+    save_animation = check_save.get_status()
+
 btn_run.on_clicked(run_simulation)
+check_save.on_clicked(check_save_onCheck)
 plt.show()
