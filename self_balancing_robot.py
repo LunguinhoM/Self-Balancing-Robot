@@ -94,7 +94,7 @@ btn_run = Button(add_axes_inches(0.6, wh - 4.2, 1.0, 0.25), "Run simulation")
 ax_check_save = add_axes_inches(0.6, wh - 3.9, 0.5, 0.2)
 ax_check_save.set_frame_on(False)
 ax_check_save.set_facecolor("none")
-check_save = CheckButtons(ax_check_save, ["  Save animation"], [True], frame_props={"s":100}, check_props={"s":30})
+check_save = CheckButtons(ax_check_save, ["  Save animation"], [False], frame_props={"s":100}, check_props={"s":30})
 
 # ==============================
 # RUN SIMULATION
@@ -137,10 +137,14 @@ def run_simulation(event):
 
     # Save variables
     simulation.save_variables(state, sim.t)
-
+    
+    for old_anim, old_ax in animations:
+        if old_anim.event_source is not None:
+            old_anim.event_source.stop()
+        old_ax.remove()
+    
     # Configure animation
-    animations.clear()
-    animations.append(anim.animate_robot(
+    original_animation = anim.animate_robot(
         fig,
         sim.t,
         state[:, 0],
@@ -149,11 +153,13 @@ def run_simulation(event):
         size=(5, 3.5),
         title="Self-Balancing Robot",
         interval=5
-    ))
+    )
+
+    animations.append(original_animation)
 
     # Save animation
     if (save_animation):
-        anim.save_animation(animations[0], output_path("original_animation.mp4"), 1/sim.dt)
+        anim.save_animation(original_animation[0], output_path("original_animation.mp4"), 1/sim.dt)
 
     fig.canvas.draw_idle()
 

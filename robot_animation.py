@@ -147,13 +147,14 @@ def animate_robot(fig, t, theta, x, position, size, title, interval=20):
 
         return body, wheel, axle, spoke_line, text
 
-    return FuncAnimation(
+    animation = FuncAnimation(
         fig,
         update,
         frames=range(0, n_frames, 1),
         interval=interval,
         repeat=False
     )
+    return animation, ax
 
 
 def save_animation(animation, output_file, fps):
