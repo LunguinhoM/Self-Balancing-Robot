@@ -1,7 +1,7 @@
 from dataclasses import dataclass
 import numpy as np
 import matplotlib.pyplot as plt
-from matplotlib.widgets import TextBox, Button, CheckButtons
+from matplotlib.widgets import TextBox, Button, CheckButtons, RadioButtons
 import simulation
 from paths import output_path
 import robot_animation as anim
@@ -69,8 +69,25 @@ def add_axes_inches(left, bottom, width, height):
     return fig.add_axes([left / fig_width, bottom / fig_height, width / fig_width, height / fig_height])
 
 
+def radio_place_horizontally(radio, spacing, left=0.2, text_gap=0.1):
+    ax = radio.ax
+    fig = ax.get_figure()
+    ax_width = ax.bbox.transformed(fig.dpi_scale_trans.inverted()).width
+
+    # Position of each option
+    xs = [(left + i * spacing) / ax_width for i in range(len(radio.labels))]
+
+    # Circle positions
+    radio._buttons.set_offsets([(x, 0.5) for x in xs])
+
+    # Text positions
+    for x, label in zip(xs, radio.labels):
+        label.set_position((x + text_gap / ax_width, 0.5))
+
+
 # Labels
-fig.text(0.2 / ww, (wh - 0.4) / wh, "Simulation parameters", fontsize=12, weight="bold")
+fig.text(0.4 / ww, (wh - 0.4) / wh, "Simulation parameters", fontsize=12, weight="bold")
+fig.text(6.8 / ww, (wh - 0.4) / wh, "Graphic settings", fontsize=12, weight="bold")
 status = fig.text(0.7 / ww, (wh - 4.4) / wh, "Teste", color="red")     # Status/error message
 
 # Text boxes
@@ -87,21 +104,53 @@ box_kd = TextBox(add_axes_inches(tb_x, wh - 2.7, tb_width, tb_height), "Derivati
 box_duration = TextBox(add_axes_inches(tb_x, wh - 3.1, tb_width, tb_height), "Duration (s)  ", initial=str(sim.T))
 box_timeStep = TextBox(add_axes_inches(tb_x, wh - 3.4, tb_width, tb_height), "Time step (s)  ", initial=str(sim.dt))
 
+tb_width = 0.3
+box_deg1 = TextBox(add_axes_inches(6.5, wh - 0.8, tb_width, tb_height), "Shown polynomials   ", initial="2")
+box_deg2 = TextBox(add_axes_inches(6.9, wh - 0.8, tb_width, tb_height), "", initial="3")
+box_deg3 = TextBox(add_axes_inches(7.3, wh - 0.8, tb_width, tb_height), "", initial="4")
+box_deg4 = TextBox(add_axes_inches(7.7, wh - 0.8, tb_width, tb_height), "", initial="5")
+
 # Buttons
 btn_run = Button(add_axes_inches(0.6, wh - 4.2, 1.0, 0.25), "Run simulation")
+btn_showGraphics = Button(add_axes_inches(6.5, wh - 2.0, 1.0, 0.25), "Show graphic")
+
 
 # Check boxes
-ax_check_save = add_axes_inches(0.6, wh - 3.9, 0.5, 0.2)
-ax_check_save.set_frame_on(False)
-ax_check_save.set_facecolor("none")
-check_save = CheckButtons(ax_check_save, ["  Save animation"], [False], frame_props={"s":100}, check_props={"s":30})
+ax_check_saveAnim = add_axes_inches(0.6, wh - 3.9, tb_width, tb_height)
+ax_check_saveAnim.set_frame_on(False)
+ax_check_saveAnim.set_facecolor("none")
+check_saveAnim = CheckButtons(ax_check_saveAnim, ["  Save animation"], [False], frame_props={"s":100}, check_props={"s":30})
+
+ax_check_saveGraphic = add_axes_inches(6.5, wh - 1.7, tb_width, tb_height)
+ax_check_saveGraphic.set_frame_on(False)
+ax_check_saveGraphic.set_facecolor("none")
+check_saveGraphic = CheckButtons(ax_check_saveGraphic, ["  Save graphic"], [False], frame_props={"s":100}, check_props={"s":30})
+
+
+# Radio buttons
+ax_radio_legendPos = add_axes_inches(6.35, wh - 1.4, 3.0, 0.8)
+ax_radio_legendPos.set_frame_on(False)
+ax_radio_legendPos.set_facecolor("none")
+labels = ["Upper right", "Lower right"]
+radio_legendPos = RadioButtons(ax_radio_legendPos, labels, active=0, layout="horizontal", radio_props={"s": [100] * len(labels)})
+radio_place_horizontally(radio_legendPos, 0.8)
+fig.text(5.78 / ww, (wh - 1.03) / wh, "Legend position", fontsize=10)
+
+ax_radio_graphicType = add_axes_inches(6.35, wh - 1.7, 3.0, 0.8)
+ax_radio_graphicType.set_frame_on(False)
+ax_radio_graphicType.set_facecolor("none")
+labels = ["Polynomials", "Approximation error"]
+radio_graphicType = RadioButtons(ax_radio_graphicType, labels, active=0, layout="horizontal", radio_props={"s": [100] * len(labels)})
+radio_place_horizontally(radio_graphicType, 0.8)
+fig.text(5.9 / ww, (wh - 1.33) / wh, "Graphic type", fontsize=10)
+
 
 # ==============================
 # RUN SIMULATION
 # ==============================
 
 animations = []
-save_animation = False
+save_anim = False
 
 def run_simulation(event):
     # Set robot and PID parameters
@@ -149,8 +198,8 @@ def run_simulation(event):
         sim.t,
         state[:, 0],
         state[:, 3],
-        position=(5.0, wh - 3.0),
-        size=(5, 3.5),
+        position=(3.5, 1.6),
+        size=(4.0, 2.8),
         title="Self-Balancing Robot",
         interval=5
     )
@@ -158,15 +207,46 @@ def run_simulation(event):
     animations.append(original_animation)
 
     # Save animation
-    if (save_animation):
+    if (save_anim):
         anim.save_animation(original_animation[0], output_path("original_animation.mp4"), 1/sim.dt)
 
     fig.canvas.draw_idle()
 
 
-def check_save_onCheck():
-    save_animation = check_save.get_status()
+def check_saveAnim_onCheck():
+    global save_anim
+    save_anim = check_save.get_status()
 
+# Button functions
 btn_run.on_clicked(run_simulation)
-check_save.on_clicked(check_save_onCheck)
+check_saveAnim.on_clicked(check_saveAnim_onCheck)
+
+
+# ==============================
+# SHOW GRAPHICS
+# ==============================
+
+graphic_options = ["polynomial", "error"]
+shown_graphic = graphic_options[0]
+legend_options = ["upper_right", "bottom_right"]
+legend_pos = legend_options[0]
+save_graphic = False
+
+def radio_legendPos_onSelect():
+    global legend_pos, legend_options
+    legend_pos = legend_options[radio_legendPos.index_selected]
+
+def radio_graphicType_onSelect():
+    global shown_graphic, graphic_options
+    shown_graphic = graphic_options[radio_graphicType.index_selected]
+
+def check_saveGraphic_onCheck():
+    global save_graphic
+    save_graphic = check_saveGraphic.get_status()
+
+# Button functions
+radio_legendPos.on_clicked(radio_legendPos_onSelect)
+radio_graphicType.on_clicked(radio_graphicType_onSelect)
+check_saveGraphic.on_clicked(check_saveGraphic_onCheck)
+
 plt.show()
